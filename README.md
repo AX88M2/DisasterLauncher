@@ -10,5 +10,5 @@
 7. do the build
 
 2. `git clone --recurse-submodules https://github.com/AX88M2/DisasterLauncher.git `
-4. `cd disaster-launcher`
+4. `cd DisasterLauncher`
 5. `cmake -S . -B build && cmake --build build`
