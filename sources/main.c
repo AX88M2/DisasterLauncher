@@ -3,6 +3,7 @@
 #include "log.h"
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 #include <curl/curl.h>
 
 #ifdef _WIN32

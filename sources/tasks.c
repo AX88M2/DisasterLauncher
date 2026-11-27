@@ -6,6 +6,7 @@
 
 #include <string.h>
 #include <jansson.h>
+#include <time.h>
 
 #include "config.h"
 
@@ -37,10 +38,14 @@ void task_show_status(taskmgr_t* mgr, boolean toggle)
 void task_fetch_info(taskmgr_t* mgr)
 {
 	webrequest_t* request = web_init();
-	web_set_url(request, CHANGELOG_URL);
+	char url[512];
+	snprintf(url, sizeof(url), "%s?v=%llu", CHANGELOG_URL, (unsigned long long)time(NULL));
+	web_set_url(request, url);
+	
 #ifdef AUTH
-    web_set_auth(request, AUTH);
+	web_set_auth(request, AUTH);
 #endif
+	
 	web_perform(request);
 
 	if (!request->success)

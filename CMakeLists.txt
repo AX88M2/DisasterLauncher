@@ -16,7 +16,7 @@ add_subdirectory(thirdparty/minizip)
 
 file(GLOB_RECURSE SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/sources/*.c)
 
-add_executable(DisasterLauncher ${SOURCES})
+add_executable(DisasterLauncher WIN32 ${SOURCES})
 
 if (WIN32)
 	target_sources(DisasterLauncher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources/appicon.rc)

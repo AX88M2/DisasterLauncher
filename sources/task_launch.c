@@ -6,6 +6,7 @@
 #include "config.h"
 
 #include <string.h>
+#include <time.h>  // ← ДОБАВЬ
 
 void task_runexec(const string filename, const string cwd)
 {
@@ -33,11 +34,15 @@ void task_update(taskmgr_t* mgr)
 	}
 	unlock_ui;
 
-	// Check for updates
+	// check for updates
 	webrequest_t* req = web_init();
-	web_set_url(req, LATEST_URL);
+	
+	char url[512];
+	snprintf(url, sizeof(url), "%s?v=%llu", LATEST_URL, (unsigned long long)time(NULL));
+	
+	web_set_url(req, url);
 #ifdef AUTH
-    web_set_auth(req, AUTH);
+	web_set_auth(req, AUTH);
 #endif
 
 	web_perform(req);
@@ -53,17 +58,13 @@ void task_update(taskmgr_t* mgr)
 	json_error_t error;
 	json_t* root = json_loads(req->response.data, 0, &error);
 
-	// if it has message string then its an error
-	json_t* message = json_object_get(root, "message");
-	if (message)
+	if (!root)
 	{
-		EMSGBX("Failed to fetch update: %s", json_string_value(message));
-		json_decref(root);
+		EMSGBX("Failed to parse update JSON: %s", error.text);
 		web_free(req);
 		return;
 	}
 
-	//search for tag name
 	json_t* tag = json_object_get(root, "tag_name");
 
 	if (!tag)

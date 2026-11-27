@@ -1,5 +1,6 @@
 #include "web.h"
 #include "log.h"
+#include "config.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -111,12 +112,14 @@ void web_perform(webrequest_t* request)
 
 	if (request->auth)
 	{
-#define AUTH_BUFFER_SIZE 1024
-
 		char auth[AUTH_BUFFER_SIZE];
-
 		snprintf(auth, AUTH_BUFFER_SIZE, "Authorization: Bearer %s", request->auth);
 		headers = curl_slist_append(headers, auth);
+		headers = curl_slist_append(headers, "Accept: */*");
+	}
+	else
+	{
+		headers = curl_slist_append(headers, "Accept: */*");
 	}
 
 	CURL* curl = curl_easy_init();
@@ -129,13 +132,11 @@ void web_perform(webrequest_t* request)
 	
 	if (request->file)
 	{
-		headers = curl_slist_append(headers, "Accept: application/octet-stream");
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, NULL);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, request->file);
 	}
 	else
 	{
-		headers = curl_slist_append(headers, "Accept: */*");
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, cb);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void*)&request->response);
 	}
@@ -151,23 +152,29 @@ void web_perform(webrequest_t* request)
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 OPR/98.0.0.0");
 	curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);	
+	curl_easy_setopt(curl, CURLOPT_FRESH_CONNECT, 1L);
+	curl_easy_setopt(curl, CURLOPT_FORBID_REUSE, 1L);
 
-	ILOG("Requesting 0x%p...", (void*)request, request->url);
+	ILOG("Requesting 0x%p...", (void*)request);
 	request->errorCode = curl_easy_perform(curl);
+
+	long http_code = 0;
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+	ILOG("HTTP response code: %ld", http_code);
 
 	switch (request->errorCode)
 	{
-	case CURLE_OK:
-		request->success = TRUE;
-		ILOG("Request 0x%p ok!", (void*)request);
-		break;
+		case CURLE_OK:
+			request->success = TRUE;
+			ILOG("Request 0x%p ok!", (void*)request);
+			break;
 
-	default:
-		request->success = FALSE;
-		request->error = WERROR_CURL_REQUEST_FAILED;
-		ILOG("Request 0x%p failed!", (void*)request);
-		break;
+		default:
+			request->success = FALSE;
+			request->error = WERROR_CURL_REQUEST_FAILED;
+			ILOG("Request 0x%p failed! curl error: %s", (void*)request, curl_easy_strerror(request->errorCode));
+			break;
 	}
 
 	curl_slist_free_all(headers);
