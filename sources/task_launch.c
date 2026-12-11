@@ -6,7 +6,7 @@
 #include "config.h"
 
 #include <string.h>
-#include <time.h>  // ← ДОБАВЬ
+#include <time.h>
 
 void task_runexec(const string filename, const string cwd)
 {
